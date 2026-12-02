@@ -3,7 +3,7 @@ import { PROPS, NPCS, LIGHTS, WORLD } from './layout.mjs?v=1.147';
 import { stationEffects } from './effects.mjs?v=1.148';
 import { CAT_ART, buildTrain, trainAt, paintTrain, paintChimneys, paintBirds, stationCat, paintCat } from './ambience.mjs?v=1.148';
 
-const WINDOWS = [[9, 78, 132, 15], [42, 151, 59, 19], [306, 145, 61, 20]];
+const WINDOWS = [[31, 81, 103, 12], [61, 132, 37, 26], [178, 135, 61, 24], [300, 109, 72, 45], [566, 152, 51, 22]];
 const SCENERY = [...PROPS, ...NPCS];
 const ACTORS = new Map(NPCS.map((npc, index) => [npc, index]));
 
@@ -16,7 +16,9 @@ const PRESETS = {
 function image(name, directory = './art/') {
   const art = new Image();
   art.decoding = 'async';
-  art.src = new URL(directory + name, import.meta.url).href;
+  const url = new URL(directory + name, import.meta.url);
+  if (name === 'terrace/station.webp') url.searchParams.set('v', 'habagat2');
+  art.src = url.href;
   return art.decode().then(() => art);
 }
 
@@ -48,6 +50,25 @@ function shadow(ctx, x, y, width, depth) {
   ctx.fill();
 }
 
+// One light pixel covers four world pixels. Keep the plate aligned to the station.
+function platformLight() {
+  const plate = document.createElement('canvas');
+  plate.width = WORLD.width / 4;
+  plate.height = WORLD.height / 4;
+  const brush = plate.getContext('2d');
+  brush.scale(.25, .25);
+  const shade = brush.createLinearGradient(0, 70, 0, 408);
+  for (const [stop, color] of [[0,'#546876'], [.34,'#485969'], [.48,'#9b9c96'],
+    [.69,'#596879'], [.85,'#788087'], [1,'#454f65']]) shade.addColorStop(stop, color);
+  brush.fillStyle = shade;
+  brush.fillRect(0, 0, WORLD.width, WORLD.height);
+  // Reserve the warmest values for the concourse, stairs and food cart.
+  gradient(brush, 338, 215, 112, '255,231,176', .98);
+  gradient(brush, 331, 291, 72, '245,205,157', .88);
+  gradient(brush, 170, 325, 63, '255,206,145', .88);
+  return plate;
+}
+
 export function stationRenderer(ctx, art) {
   const emitters = WINDOWS.map((source) => ({
     image: art['terrace/station.webp'], source, x: source[0], y: source[1],
@@ -59,7 +80,8 @@ export function stationRenderer(ctx, art) {
   }
   const effects = stationEffects(ctx, WORLD, emitters);
   const train = buildTrain();
-  return (view, player, time, elapsed, talking) => renderStation(ctx, art, effects, train, view, player, time, elapsed, talking);
+  const lightPlate = platformLight();
+  return (view, player, time, elapsed, talking) => renderStation(ctx, art, effects, train, lightPlate, view, player, time, elapsed, talking);
 }
 
 function paintFixture(ctx, art, piece, elapsed, talking) {
@@ -80,7 +102,7 @@ function paintFixture(ctx, art, piece, elapsed, talking) {
   ctx.drawImage(sprite, 0, body, width, 8, x, y + body, width, 8);
 }
 
-function renderStation(ctx, art, effects, train, view, player, time, elapsed, talking) {
+function renderStation(ctx, art, effects, train, lightPlate, view, player, time, elapsed, talking) {
   const { width, height, x, y } = view;
   const preset = PRESETS[time];
   ctx.imageSmoothingEnabled = false;
@@ -109,6 +131,8 @@ function renderStation(ctx, art, effects, train, view, player, time, elapsed, ta
   paintBirds(ctx, elapsed, WORLD.width);
 
   ctx.globalCompositeOperation = 'multiply';
+  ctx.globalAlpha = time === 'night' ? .30 : .25;
+  ctx.drawImage(lightPlate, 0, 0, WORLD.width, WORLD.height);
   ctx.fillStyle = preset.grade;
   ctx.globalAlpha = preset.tint;
   ctx.fillRect(x, y, width, height);
@@ -128,7 +152,7 @@ function renderStation(ctx, art, effects, train, view, player, time, elapsed, ta
     const sy = WORLD.height * 0.26 + i * 19.49 % (WORLD.height * 0.65) + Math.sin(elapsed * 0.7 + i * 2.1) * 6;
     const opacity = 0.07 + (0.5 + Math.sin(elapsed * 1.25 + i * 3.65) * 0.5) * preset.haze;
     ctx.fillStyle = 'rgba(244,207,139,' + opacity + ')';
-    ctx.fillRect(Math.round(sx), Math.round(sy), i % 6 ? 1 : 2, 1);
+    ctx.fillRect(Math.round(sx + x * .035), Math.round(sy + y * .02), i % 6 ? 1 : 2, 1);
   }
   ctx.restore();
 

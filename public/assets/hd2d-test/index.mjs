@@ -1,6 +1,6 @@
 import { CHARACTER, CLIPS, frameIndex, paintCharacter } from './character.mjs';
 import { SPAWN, WORLD, canStand } from './layout.mjs?v=1.147';
-import { loadStation, stationRenderer } from './station.mjs?v=1.148';
+import { loadStation, stationRenderer } from './station.mjs?v=habagat2';
 import { stationDialogue } from './dialogue.mjs?v=1.147';
 
 const HORIZONTAL = ['a', 'd', 'arrowleft', 'arrowright'];
