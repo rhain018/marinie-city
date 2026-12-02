@@ -4724,7 +4724,7 @@ for(const [entryId,startingMode] of [['openHD2DMap','map'],['openCharacterProtot
       entry.focus({preventScroll:true});
     },{once:true});
     try{
-      const {openHD2DTest}=await import('/assets/hd2d-test/index.mjs?v=1.148');
+      const {openHD2DTest}=await import('/assets/hd2d-test/index.mjs?v=habagat2');
       if(session.signal.aborted)return;
       await openHD2DTest(hd2dLab,startingMode,session.signal);
     }catch(error){
